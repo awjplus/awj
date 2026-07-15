@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>يوسف الشرماني | السيرة الذاتية التفاعلية</title>
+    <!-- استدعاء خط كايرو لدعم اللغة العربية بشكل احترافي -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+    <!-- استدعاء مكتبة Three.js للرسوميات ثلاثية الأبعاد -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #00eeff;
+            --primary-dark: #0088ff;
+            --glass-bg: rgba(15, 20, 30, 0.45);
+            --glass-border: rgba(0, 238, 255, 0.15);
+            --text-main: #ffffff;
+            --text-muted: #d1d5db;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background-color: #030508;
+            color: var(--text-main);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* تخصيص شريط التمرير (Scrollbar) ليناسب التصميم */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #050a10; }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 238, 255, 0.3); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0, 238, 255, 0.6); }
+
+        /* حاوية الـ 3D التفاعلية خلف المحتوى */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            background: radial-gradient(circle at center, #0a0e1a 0%, #020305 100%);
+        }
+
+        /* حاوية المحتوى الرئيسية */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 50px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* اللوحات الزجاجية - مع تأثير الظهور الذكي */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px;
+            margin-bottom: 35px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            
+            /* تأثير الظهور عند التمرير */
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), 
+                        transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), 
+                        box-shadow 0.3s ease, 
+                        border-color 0.3s ease;
+        }
+
+        /* الكلاس الذي يتم إضافته عبر الجافاسكربت عند ظهور العنصر في الشاشة */
+        .glass-panel.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .glass-panel.show:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 50px rgba(0, 238, 255, 0.15);
+            border-color: rgba(0, 238, 255, 0.4);
+        }
+
+        /* النصوص والعناوين */
+        h1, h2, h3 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+
+        h1 { 
+            font-size: 3.2rem; 
+            font-weight: 900; 
+            line-height: 1.2; 
+            text-shadow: 0 0 20px rgba(0, 238, 255, 0.4);
+        }
+        
+        h2 { 
+            font-size: 1.8rem; 
+            font-weight: 800;
+            border-bottom: 2px solid rgba(0, 238, 255, 0.2); 
+            padding-bottom: 12px; 
+            display: inline-block;
+            margin-bottom: 25px;
+        }
+        
+        h3 { font-size: 1.3rem; color: #fff; font-weight: 800; margin-bottom: 5px; }
+        
+        p, li {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .hero { text-align: center; padding: 6vh 20px; }
+        .hero p { font-size: 1.2rem; max-width: 800px; margin: 25px auto; color: #e5e7eb; }
+
+        /* أزرار التواصل التفاعلية الذكية */
+        .contact-info {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .contact-info a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(0,238,255,0.05), rgba(0,136,255,0.1));
+            padding: 14px 24px;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 238, 255, 0.3);
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 1.05rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(8px);
+        }
+
+        .contact-info a:hover {
+            background: linear-gradient(135deg, rgba(0,238,255,0.2), rgba(0,136,255,0.3));
+            box-shadow: 0 0 25px rgba(0, 238, 255, 0.3);
+            transform: translateY(-3px) scale(1.02);
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        /* خط الزمن (Timeline) للخبرات والتعليم */
+        .timeline { list-style: none; padding-right: 25px; border-right: 2px solid rgba(0, 238, 255, 0.15); }
+        .timeline li { margin-bottom: 35px; position: relative; padding-right: 20px; }
+        .timeline li:last-child { margin-bottom: 0; }
+        .timeline li::before {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            right: -35px;
+            top: 6px;
+            box-shadow: 0 0 15px var(--primary-color);
+            transition: transform 0.3s ease;
+        }
+        .timeline li:hover::before { transform: scale(1.3); }
+        .date { color: var(--primary-color); font-weight: 800; font-size: 0.95rem; display: inline-block; margin-bottom: 8px; background: rgba(0, 238, 255, 0.1); padding: 4px 12px; border-radius: 20px; }
+
+        /* شبكة المهارات (Skills Grid) */
+        .skills-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        
+        .skill-tag {
+            background: rgba(15, 20, 30, 0.6);
+            border: 1px solid rgba(0, 238, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 30px;
+            color: #e5e7eb;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            cursor: default;
+        }
+
+        .skill-tag:hover {
+            border-color: var(--primary-color);
+            background: rgba(0, 238, 255, 0.1);
+            box-shadow: 0 0 15px rgba(0, 238, 255, 0.2);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        .courses-list { padding-right: 25px; }
+        .courses-list li { margin-bottom: 12px; }
+        .courses-list li::marker { color: var(--primary-color); font-size: 1.2rem; }
+
+        /* التجاوب الذكي مع شاشات الجوال والأجهزة اللوحية */
+        @media (max-width: 768px) {
+            .container { padding: 30px 15px; }
+            h1 { font-size: 2.2rem; }
+            h2 { font-size: 1.5rem; margin-bottom: 20px; }
+            .hero p { font-size: 1.05rem; }
+            
+            .glass-panel { padding: 25px 20px; border-radius: 20px; margin-bottom: 25px; }
+
+            .contact-info { flex-direction: column; width: 100%; gap: 12px; }
+            .contact-info a { width: 100%; font-size: 1rem; padding: 16px 12px; justify-content: center; }
+
+            .timeline li::before { right: -29px; width: 14px; height: 14px; }
+            .timeline li { padding-right: 15px; }
+            
+            .skill-tag { font-size: 0.9rem; padding: 8px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- حاوية الخلفية 3D التفاعلية -->
+    <div id="canvas-container"></div>
+
+    <!-- المحتوى الفعلي للموقع -->
+    <div class="container">
+        
+        <!-- القسم الرئيسي (الهيرو) وتفاصيل التواصل التفاعلية -->
+        <div class="glass-panel hero">
+            <h1>يوسف نبيل الشرماني</h1>
+            <h3>محاسب مالي | خبير مبيعات وتطوير أعمال</h3>
+            <p>شخصية متحمسة وشغوفة، أمتلك سجلاً فعالاً من المؤهلات والخبرات في المجالات المالية، الإدارية والأكاديمية. أعمل على تعزيز الأداء التشغيلي والربحي وإحداث تغيير إيجابي ملموس يخدم أهداف المنشأة الاستراتيجية بكفاءة عالية.</p>
+            
+            <div class="contact-info">
+                <!-- أزرار تواصل تفتح التطبيقات المناسبة بذكاء في الجوال والكمبيوتر -->
+                <a href="https://maps.google.com/?q=تبوك,السعودية" target="_blank" title="افتح في خرائط جوجل">
+                    📍 تبوك، السعودية | صنعاء، اليمن
+                </a>
+                <a href="tel:+966567408484" title="اتصل الآن مباشرة">
+                    📞 0567 408 484
+                </a>
+                <a href="mailto:yousifalsharmani@gmail.com" title="إرسال بريد إلكتروني">
+                    ✉️ yousifalsharmani@gmail.com
+                </a>
+            </div>
+        </div>
+
+        <!-- قسم الخبرات العملية -->
+        <div class="glass-panel">
+            <h2>الخبرات العملية</h2>
+            <ul class="timeline">
+                <li>
+                    <span class="date">6 أشهر - حتى الآن</span>
+                    <h3>محاسب وخدمة عملاء</h3>
+                    <p>مكتبة أبجد هوز للخدمات الطلابية - تبوك، المملكة العربية السعودية</p>
+                </li>
+                <li>
+                    <span class="date">2025</span>
+                    <h3>كاشير مبيعات</h3>
+                    <p>ميني ماركت اليسر - صنعاء، الجمهورية اليمنية</p>
+                </li>
+                <li>
+                    <span class="date">2024</span>
+                    <h3>مندوب مبيعات</h3>
+                    <p>مؤسسة الجمل للمنظفات - صنعاء، الجمهورية اليمنية</p>
+                </li>
+                <li>
+                    <span class="date">2023</span>
+                    <h3>مندوب مبيعات</h3>
+                    <p>مجموعة مانشستر التجارية للدخان - صنعاء، الجمهورية اليمنية</p>
+                </li>
+                <li>
+                    <span class="date">2021 - 2022</span>
+                    <h3>محاسب</h3>
+                    <p>محلات البساط الأخضر للتجارة والزراعة - صنعاء، الجمهورية اليمنية</p>
+                </li>
+            </ul>
+        </div>
+
+        <!-- قسم التعليم -->
+        <div class="glass-panel">
+            <h2>التعليم والمؤهلات الأكاديمية</h2>
+            <ul class="timeline">
+                <li>
+                    <span class="date">قيد التحضير</span>
+                    <h3>ماجستير محاسبة</h3>
+                    <p>جامعة المستقبل - صنعاء، الجمهورية اليمنية</p>
+                </li>
+                <li>
+                    <span class="date">مكتمل</span>
+                    <h3>ماجستير مصغر في إدارة الأعمال</h3>
+                    <p>الجامعة الدولية الإلكترونية</p>
+                </li>
+                <li>
+                    <span class="date">2016</span>
+                    <h3>بكالوريوس محاسبة</h3>
+                    <p>كلية العلوم الإدارية والإنسانية، جامعة الحكمة - صنعاء</p>
+                </li>
+            </ul>
+        </div>
+
+        <!-- قسم المهارات -->
+        <div class="glass-panel">
+            <h2>المهارات التقنية والمهنية</h2>
+            <div class="skills-grid">
+                <div class="skill-tag">النظام المحاسبي (أونكس برو - إبداع سوفت)</div>
+                <div class="skill-tag">إدارة النقدية والمبيعات</div>
+                <div class="skill-tag">التسويق والمتابعة الميدانية</div>
+                <div class="skill-tag">سلاسل التوريد واللوجستيات</div>
+                <div class="skill-tag">مهارات تنظيمية وإدارة الوقت</div>
+                <div class="skill-tag">التدريس الأكاديمي</div>
+                <div class="skill-tag">إجادة مايكروسوفت أوفيس</div>
+                <div class="skill-tag">اللغة الإنجليزية (جيد جداً)</div>
+                <div class="skill-tag">العمل الجماعي والتواصل الفعّال</div>
+                <div class="skill-tag">المرونة والتكيف السريع</div>
+            </div>
+        </div>
+
+        <!-- قسم الدورات التدريبية -->
+        <div class="glass-panel">
+            <h2>الدورات التعليمية والتدريبية</h2>
+            <ul class="courses-list">
+                <li><strong>دبلوم متوسط في اللغة الإنجليزية:</strong> معهد ماس للتدريب والدراسات.</li>
+                <li><strong>نظام التاجر المحاسبي:</strong> شركة إبداع سوفت.</li>
+                <li><strong>دورات أكاديمية المستشار:</strong> المبيعات والتسويق، العلاقات العامة، خدمة العملاء، الإدارة الاستراتيجية والجودة، إدارة الأزمات، مبادئ إدارة المشاريع الاحترافية، وإدارة الموارد البشرية.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. تأثيرات الظهور الذكية عند التمرير (Scroll Animations) ---
+        // استخدام Intersection Observer لمراقبة اللوحات وإظهارها بنعومة عند وصول المستخدم إليها
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.15 // يظهر العنصر عندما يصبح 15% منه مرئياً في الشاشة
+        };
+
+        const observer = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('show');
+                    observer.unobserve(entry.target); // إيقاف المراقبة بعد الظهور لتحسين الأداء
+                }
+            });
+        }, observerOptions);
+
+        // تطبيق المراقب على جميع اللوحات الزجاجية
+        document.querySelectorAll('.glass-panel').forEach(panel => {
+            observer.observe(panel);
+        });
+
+        // --- 2. إعداد بيئة 3D التفاعلية (Three.js) ---
+        const container = document.getElementById('canvas-container');
+        
+        // إنشاء المشهد والكاميرا
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        
+        // إعداد المصيّر (Renderer) مع دعم الشفافية وتنعيم الحواف
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // تحسين الأداء على شاشات الجوال
+        container.appendChild(renderer.domElement);
+
+        // إنشاء جزيئات الفضاء الرقمي (Particles)
+        const particlesGeometry = new THREE.BufferGeometry();
+        // تقليل عدد الجزيئات في الجوال لضمان سلاسة الأداء (600 للجوال، 1800 للكمبيوتر)
+        const isMobile = window.innerWidth < 768;
+        const particlesCount = isMobile ? 600 : 1800; 
+        
+        const posArray = new Float32Array(particlesCount * 3);
+        
+        for(let i = 0; i < particlesCount * 3; i++) {
+            // توزيع عشوائي للجزيئات في مساحة ثلاثية الأبعاد
+            posArray[i] = (Math.random() - 0.5) * 15;
+        }
+        
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        
+        // مادة الجزيئات (توهج أزرق/سماوي)
+        const particlesMaterial = new THREE.PointsMaterial({
+            size: isMobile ? 0.035 : 0.025, // حجم أكبر قليلاً في الجوال للوضوح
+            color: 0x00eeff,
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending // تأثير دمج ضوئي ممتاز
+        });
+        
+        const particleMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(particleMesh);
+        
+        camera.position.z = 5;
+
+        // --- 3. إدارة التفاعل مع الماوس واللمس ---
+        let mouseX = 0;
+        let mouseY = 0;
+        let targetX = 0;
+        let targetY = 0;
+        const windowHalfX = window.innerWidth / 2;
+        const windowHalfY = window.innerHeight / 2;
+
+        // تفاعل الماوس (للكمبيوتر)
+        document.addEventListener('mousemove', (event) => {
+            mouseX = (event.clientX - windowHalfX);
+            mouseY = (event.clientY - windowHalfY);
+        });
+
+        // تفاعل اللمس (للهواتف والأجهزة اللوحية)
+        document.addEventListener('touchmove', (event) => {
+            if (event.touches.length > 0) {
+                mouseX = (event.touches[0].clientX - windowHalfX) * 1.5;
+                mouseY = (event.touches[0].clientY - windowHalfY) * 1.5;
+            }
+        }, { passive: true }); // passive يسمح للمتصفح بعمل سكرول سلس دون انتظار الجافاسكربت
+
+        // --- 4. حلقة الحركة والتحديث التلقائي (Animation Loop) ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+
+            // حركة بطيئة مستمرة للمجرة الرقمية
+            particleMesh.rotation.y = elapsedTime * 0.05;
+            particleMesh.rotation.x = elapsedTime * 0.02;
+
+            // حساب الهدف بناءً على حركة الماوس/اللمس
+            targetX = mouseX * 0.001;
+            targetY = mouseY * 0.001;
+
+            // تطبيق التفاعل بنعومة باستخدام الاستيفاء الرياضي (Lerp)
+            particleMesh.rotation.y += 0.05 * (targetX - particleMesh.rotation.y);
+            particleMesh.rotation.x += 0.05 * (targetY - particleMesh.rotation.x);
+
+            renderer.render(scene, camera);
+        }
+
+        // بدء تشغيل الحركة
+        animate();
+
+        // --- 5. التجاوب مع تغير حجم الشاشة ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
